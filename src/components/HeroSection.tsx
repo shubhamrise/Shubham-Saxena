@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   Globe,
   TrendingUp,
@@ -9,6 +10,7 @@ import {
   Compass,
   Briefcase,
   BookOpen,
+  GraduationCap,
   Check,
   Mail,
   Phone,
@@ -170,25 +172,51 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16">
           {/* Left Column (7 cols): CTAs, 4 Metric Tiles, and Consulting Callout */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Action Buttons: Primary Enrollment CTA + World-Class Executive Student LMS Portal Tab */}
+            <div className="flex flex-col sm:flex-row items-stretch gap-3.5">
               <button
+                type="button"
                 onClick={() => onOpenCheckout('premium')}
-                className="btn-reflection inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-sky-700 via-sky-800 to-[#b58b42] hover:from-sky-800 hover:to-[#9e7735] shadow-xl shadow-sky-800/25 hover:shadow-[#b58b42]/30 transform hover:-translate-y-0.5 transition-all cursor-pointer"
+                className="btn-reflection inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-sky-700 via-sky-800 to-[#b58b42] hover:from-sky-600 hover:via-sky-700 hover:to-[#c99b4a] shadow-xl shadow-sky-900/35 hover:shadow-[#b58b42]/30 transform hover:-translate-y-0.5 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1bd5b]"
               >
-                <span>Explore Packages & Enroll Now</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Explore Packages &amp; Enroll Now</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
-
-
 
               {onOpenLms && (
                 <button
+                  type="button"
                   onClick={onOpenLms}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl font-bold text-xs sm:text-sm text-[#f1bd5b] bg-[#b58b42]/20 hover:bg-[#b58b42]/30 border border-[#b58b42]/50 shadow-xs transition-all cursor-pointer"
+                  className="group relative flex-1 min-w-[270px] p-[1.5px] rounded-2xl bg-gradient-to-r from-[#fae1a4] via-[#d9a94e] to-[#9c7328] shadow-[0_12px_36px_-8px_rgba(241,189,91,0.45)] hover:shadow-[0_18px_46px_-6px_rgba(241,189,91,0.65)] transform hover:-translate-y-0.5 transition-all duration-200 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fae1a4]"
                 >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Student LMS Portal</span>
+                  <span className="btn-reflection relative flex items-center justify-between gap-3.5 w-full h-full px-4 sm:px-5 py-3 rounded-[14.5px] bg-gradient-to-br from-[#0e2545] via-[#091930] to-[#1a150b] group-hover:from-[#122f57] group-hover:via-[#0d223f] group-hover:to-[#241c0d] transition-colors duration-200 overflow-hidden">
+                    {/* Subtle warm metallic top highlight */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[#fae1a4]/70 to-transparent"
+                    />
+
+                    <span className="flex items-center gap-3.5 min-w-0">
+                      {/* Sculpted Champagne-Gold Emblem */}
+                      <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#fae1a4] via-[#e2b354] to-[#a87c32] text-[#071322] flex items-center justify-center shrink-0 shadow-[0_6px_16px_-4px_rgba(241,189,91,0.55)] group-hover:scale-105 transition-transform duration-200">
+                        <GraduationCap className="w-5 h-5 stroke-[2.25]" />
+                      </span>
+
+                      <span className="min-w-0">
+                        <span className="block text-[15px] sm:text-base font-extrabold text-white tracking-tight leading-tight whitespace-nowrap truncate">
+                          Student LMS Portal
+                        </span>
+                        <span className="block text-[11px] font-semibold text-[#f5cf7a] tracking-wide mt-0.5 whitespace-nowrap truncate">
+                          Live Classes · HD Recordings · AI Audit Lab
+                        </span>
+                      </span>
+                    </span>
+
+                    {/* Tactile Gold Launch Arrow */}
+                    <span className="w-9 h-9 rounded-xl bg-[#f1bd5b]/15 border border-[#f1bd5b]/45 text-[#fae1a4] group-hover:bg-[#f1bd5b] group-hover:text-[#071322] group-hover:border-[#fae1a4] flex items-center justify-center shrink-0 transition-all duration-200">
+                      <ArrowUpRight className="w-4 h-4 stroke-[2.4] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </span>
                 </button>
               )}
             </div>

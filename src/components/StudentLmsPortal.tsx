@@ -585,7 +585,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
             }
             if (createCode === 'auth/operation-not-allowed') {
               setAdminError(
-                'Email/Password sign-in is not enabled yet in Firebase Console. Enable Authentication → Sign-in method → Email/Password in Firebase Console, then try again (or use Sign In with Google below).'
+                'Email/Password sign-in is not enabled yet in Firebase Console. Enable Authentication → Sign-in method → Email/Password in Firebase Console, then try again.'
               );
               return;
             }
@@ -593,7 +593,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
           }
         } else if (code === 'auth/operation-not-allowed') {
           setAdminError(
-            'Email/Password sign-in is not enabled yet in Firebase Console. Enable Authentication → Sign-in method → Email/Password in Firebase Console, then try again (or use Sign In with Google below).'
+            'Email/Password sign-in is not enabled yet in Firebase Console. Enable Authentication → Sign-in method → Email/Password in Firebase Console, then try again.'
           );
           return;
         } else if (
@@ -632,7 +632,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
     } catch (err) {
       console.warn('Admin email/password sign-in error:', err);
       setAdminError(
-        'Could not complete administrator sign-in. Please check your internet connection or try Google Sign-In below.'
+        'Could not complete administrator sign-in. Please check your internet connection and try again.'
       );
     } finally {
       setIsAdminSubmitting(false);
@@ -1258,35 +1258,6 @@ print(f"Sample generated: {len(high_risk_sample)} transactions flagged for subst
                   </div>
                 )}
 
-                {/* Google Cloud Sign-In for Enrolled Students */}
-                <div className="mb-5">
-                  <button
-                    type="button"
-                    disabled={isGoogleAuthBusy}
-                    onClick={handleStudentGoogleLogin}
-                    className={`w-full py-3 px-5 rounded-xl border font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-60 ${
-                      theme === 'light'
-                        ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-900 shadow-xs'
-                        : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'
-                    }`}
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#b58b42]" />
-                    <span>
-                      {isGoogleAuthBusy
-                        ? 'Verifying Google Account...'
-                        : 'Continue with Google (Sync Across Devices)'}
-                    </span>
-                  </button>
-
-                  <div className="relative flex items-center justify-center my-4">
-                    <div className={`w-full border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`} />
-                    <span className={`px-3 text-[11px] font-semibold whitespace-nowrap ${theme === 'light' ? 'bg-white text-slate-400' : 'bg-[#0a1829] text-slate-500'}`}>
-                      or sign in with registered email & password
-                    </span>
-                    <div className={`w-full border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`} />
-                  </div>
-                </div>
-
                 {/* Learner Form: Email & Admin-Assigned Password */}
                 <form onSubmit={handleVerifyCredentials} className="space-y-4">
                   <div>
@@ -1569,46 +1540,17 @@ print(f"Sample generated: {len(high_risk_sample)} transactions flagged for subst
                       {isAdminSubmitting ? (
                         <>
                           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          <span>Signing In with Live Cloud Sync...</span>
+                          <span>Authenticating Administrator...</span>
                         </>
                       ) : (
                         <>
                           <ShieldCheck className="w-4 h-4 text-[#f1bd5b]" />
-                          <span>Sign In with Email & Password (Live Cloud Sync)</span>
+                          <span>Sign In to Admin Console</span>
                         </>
                       )}
                     </button>
                   </form>
                 )}
-
-                {/* Secondary Google Admin Sign-In */}
-                <div className="mt-5">
-                  <div className="relative flex items-center justify-center my-4">
-                    <div className={`w-full border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`} />
-                    <span className={`px-3 text-[11px] font-semibold whitespace-nowrap ${theme === 'light' ? 'bg-white text-slate-400' : 'bg-[#0a1829] text-slate-500'}`}>
-                      or continue with Google
-                    </span>
-                    <div className={`w-full border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`} />
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={isGoogleAuthBusy}
-                    onClick={handleAdminGoogleLogin}
-                    className={`w-full py-3 px-5 rounded-xl border font-bold text-sm transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-60 ${
-                      theme === 'light'
-                        ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-900 shadow-xs'
-                        : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'
-                    }`}
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#b58b42]" />
-                    <span>
-                      {isGoogleAuthBusy
-                        ? 'Connecting Admin Cloud Session...'
-                        : 'Sign In with Google (Live Cloud Sync)'}
-                    </span>
-                  </button>
-                </div>
               </div>
             </>
           )}

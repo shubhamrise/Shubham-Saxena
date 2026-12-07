@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, Mail, ChevronRight, Menu, X, BookOpen } from 'lucide-react';
+import { Phone, Mail, ChevronRight, Menu, X, BookOpen, GraduationCap, ArrowUpRight } from 'lucide-react';
 
 interface NavbarProps {
   onOpenCheckout: (packageId?: string) => void;
@@ -159,15 +159,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="hidden sm:flex items-center gap-3 shrink-0">
 
 
-              {/* Student LMS Direct Access */}
+              {/* Student LMS Direct Access — Elevated Executive Tab */}
               {onOpenLms && (
                 <button
+                  type="button"
                   onClick={onOpenLms}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100/90 border border-sky-200/90 rounded-lg transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+                  className="group relative inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#fae1a4] bg-gradient-to-r from-[#0a1d38] via-[#102a4e] to-[#1c1a12] hover:from-[#0f294d] hover:to-[#2a2210] border border-[#d4a853]/70 hover:border-[#f1bd5b] rounded-xl shadow-md shadow-sky-950/20 hover:shadow-[#b58b42]/30 transform hover:-translate-y-0.5 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                   title="Launch Student LMS Portal"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-[#b58b42]" />
-                  <span>Student LMS</span>
+                  <span className="w-5 h-5 rounded-md bg-gradient-to-br from-[#fae1a4] to-[#b58b42] text-[#071322] flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-3.5 h-3.5 stroke-[2.4]" />
+                  </span>
+                  <span className="text-white">Student Portal</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#f1bd5b] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               )}
 
@@ -226,14 +230,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {onOpenLms && (
                 <button
+                  type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     onOpenLms();
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-sky-900 bg-sky-100/70 border border-sky-200 hover:bg-sky-200/70 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-[#0a1d38] via-[#102a4e] to-[#231b0e] border border-[#d4a853]/70 shadow-md cursor-pointer"
                 >
-                  <BookOpen className="w-4 h-4 text-[#b58b42]" />
+                  <GraduationCap className="w-4 h-4 text-[#f1bd5b]" />
                   <span>Open Student LMS Portal</span>
+                  <ArrowUpRight className="w-4 h-4 text-[#f1bd5b]" />
                 </button>
               )}
 
