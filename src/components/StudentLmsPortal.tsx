@@ -414,7 +414,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
         const expectedPass = matchedLearner.password?.trim() || 'bnc2026';
         if (trimmedPassword !== expectedPass) {
           setAuthError(
-            'Incorrect Student Password. Please enter the access password assigned to your email by BNC Academic Administration. If you need your password reset, contact info@bncglobal.in or call +91 98213 75702.'
+            'Incorrect Student Password. Please enter the access password assigned to your email by BNC Academic Administration. If you need your password reset, contact info@bncglobal.in or call +91 84688 17267.'
           );
           return;
         }
@@ -422,7 +422,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
         // Enforce administrative access controls
         if (matchedLearner.status === 'revoked') {
           setAuthError(
-            `Access Suspended: Portal access for ${matchedLearner.name} has been suspended or revoked by Academic Administration. Status: ${matchedLearner.feeStatus}. Please contact Admissions at info@bncglobal.in or call +91 98213 75702 to resolve fee status.`
+            `Access Suspended: Portal access for ${matchedLearner.name} has been suspended or revoked by Academic Administration. Status: ${matchedLearner.feeStatus}. Please contact Admissions at info@bncglobal.in or call +91 84688 17267 to resolve fee status.`
           );
           return;
         }
@@ -459,7 +459,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
           if (matchedOrder) {
             if (matchedOrder.paymentStatus === 'Pending Verification') {
               setAuthError(
-                `Payment Under Verification: Your bank transfer for ${matchedOrder.packageName} (Ref: ${matchedOrder.transactionId || matchedOrder.orderId}) is awaiting finance confirmation. Contact info@bncglobal.in or +91 98213 75702 for priority clearance.`
+                `Payment Under Verification: Your bank transfer for ${matchedOrder.packageName} (Ref: ${matchedOrder.transactionId || matchedOrder.orderId}) is awaiting finance confirmation. Contact info@bncglobal.in or +91 84688 17267 for priority clearance.`
               );
               return;
             }
@@ -776,7 +776,7 @@ export const StudentLmsPortal: React.FC<StudentLmsPortalProps> = ({
 
       if (matchedLearner.status === 'revoked') {
         setAuthError(
-          `Access Suspended: Portal access for ${matchedLearner.name} has been suspended or revoked by Academic Administration. Status: ${matchedLearner.feeStatus}. Please contact Admissions at info@bncglobal.in or call +91 98213 75702.`
+          `Access Suspended: Portal access for ${matchedLearner.name} has been suspended or revoked by Academic Administration. Status: ${matchedLearner.feeStatus}. Please contact Admissions at info@bncglobal.in or call +91 84688 17267.`
         );
         await signOutFirebase();
         return;
@@ -1129,8 +1129,8 @@ print(f"Sample generated: {len(high_risk_sample)} transactions flagged for subst
                   info@bncglobal.in
                 </a>
                 <span>·</span>
-                <a href="tel:+919821375702" className={`${theme === 'light' ? 'text-slate-800' : 'text-slate-200'} font-bold hover:text-[#b58b42]`}>
-                  +91 98213 75702
+                <a href="tel:+918468817267" className={`${theme === 'light' ? 'text-slate-800' : 'text-slate-200'} font-bold hover:text-[#b58b42]`}>
+                  +91 84688 17267
                 </a>
               </div>
 
@@ -1249,8 +1249,8 @@ print(f"Sample generated: {len(high_risk_sample)} transactions flagged for subst
                             Email info@bncglobal.in
                           </a>
                           <span>·</span>
-                          <a href="tel:+919821375702" className="text-sky-700 hover:underline font-bold">
-                            Call +91 98213 75702
+                          <a href="tel:+918468817267" className="text-sky-700 hover:underline font-bold">
+                            Call +91 84688 17267
                           </a>
                         </div>
                       </div>

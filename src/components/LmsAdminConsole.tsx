@@ -139,13 +139,34 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
     }
   };
 
+  const normalizeAdminPhoneInTemplate = (tpl: EmailTemplate): { tpl: EmailTemplate; changed: boolean } => {
+    const legacyPhoneRe = /(?:\+?91[\s-]?)?98213[\s-]?75702/g;
+    const nextSubject = tpl.subject.replace(legacyPhoneRe, '+91 84688 17267');
+    const nextBody = tpl.body.replace(legacyPhoneRe, '+91 84688 17267');
+    if (nextSubject !== tpl.subject || nextBody !== tpl.body) {
+      return { tpl: { ...tpl, subject: nextSubject, body: nextBody }, changed: true };
+    }
+    return { tpl, changed: false };
+  };
+
   // Lead Email Composer & Reusable Templates state
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>(() => {
     try {
       const saved = localStorage.getItem('bnc_lead_email_templates');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          let anyChanged = false;
+          const migrated = parsed.map((item: EmailTemplate) => {
+            const res = normalizeAdminPhoneInTemplate(item);
+            if (res.changed) anyChanged = true;
+            return res.tpl;
+          });
+          if (anyChanged) {
+            localStorage.setItem('bnc_lead_email_templates', JSON.stringify(migrated));
+          }
+          return migrated;
+        }
       }
     } catch {}
     return DEFAULT_LEAD_EMAIL_TEMPLATES;
@@ -330,7 +351,7 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
           id: `lead-h-${i}`,
           name: h.enquiryName || 'Enquired Candidate',
           email: h.enquiryEmail || 'candidate@example.com',
-          phone: h.enquiryPhone || '+91 98213 75702',
+          phone: h.enquiryPhone || '+91 84688 17267',
           qualification: h.enquiryQualification || "Bachelor's Degree",
           program: h.enquiryProgram || 'All Packages',
           source: 'Hero Enquiry & Download Brochure',
@@ -345,7 +366,7 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
           id: `lead-b-${i}`,
           name: b.name || 'Brochure Candidate',
           email: b.email || 'candidate@example.com',
-          phone: b.phone || '+91 98213 75702',
+          phone: b.phone || '+91 84688 17267',
           qualification: "Bachelor's Degree",
           program: b.packageInterest || 'Complete Syllabus',
           source: 'Brochure Modal Download',
@@ -360,7 +381,7 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
           id: `lead-c-${i}`,
           name: c.name || 'Counseling Candidate',
           email: c.email || 'candidate@example.com',
-          phone: c.phone || '+91 98213 75702',
+          phone: c.phone || '+91 84688 17267',
           qualification: c.qualification || "Bachelor's Degree",
           program: c.packageInterest || 'Consultation Request',
           source: 'Faculty Consultation Desk',
@@ -425,9 +446,16 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
     const unsubTemplates = subscribeEmailTemplates((items) => {
       cloudTemplateIdsRef.current = new Set(items.map((t) => t.id));
       if (items.length > 0) {
-        setEmailTemplates(items);
+        const migrated = items.map((item) => {
+          const res = normalizeAdminPhoneInTemplate(item);
+          if (res.changed) {
+            void saveEmailTemplateInFirestore(res.tpl, true).catch(console.warn);
+          }
+          return res.tpl;
+        });
+        setEmailTemplates(migrated);
         try {
-          localStorage.setItem('bnc_lead_email_templates', JSON.stringify(items));
+          localStorage.setItem('bnc_lead_email_templates', JSON.stringify(migrated));
         } catch {}
       }
     });
@@ -1824,7 +1852,7 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
                               </a>
                               <a
                                 href={`mailto:${enquiry.email}?subject=${encodeURIComponent(`[BNC ELEVATE] CIA Coaching Guidance for ${enquiry.name}`)}&body=${encodeURIComponent(
-                                  `Dear ${enquiry.name},\n\nThank you for reaching out to BNC ELEVATE.\n\nWe have received your enquiry regarding ${enquiry.program || 'our CIA Coaching Program'}.\n\nPlease let us know your preferred time for a 1-on-1 counseling call with CA Gurvinder Pal Singh.\n\nWarm regards,\nCA Gurvinder Pal Singh\nDirector & Senior Faculty, BNC Global\ninfo@bncglobal.in | +91 98213 75702`
+                                  `Dear ${enquiry.name},\n\nThank you for reaching out to BNC ELEVATE.\n\nWe have received your enquiry regarding ${enquiry.program || 'our CIA Coaching Program'}.\n\nPlease let us know your preferred time for a 1-on-1 counseling call with our admissions team.\n\nWarm regards,\n${adminUser.name}\nAdmissions & Academic Administration\nBNC ELEVATE · BNC Global Consultech\ninfo@bncglobal.in | +91 84688 17267`
                                 )}`}
                                 className={`inline-flex p-1.5 rounded-lg border transition-colors ${
                                   theme === 'light'

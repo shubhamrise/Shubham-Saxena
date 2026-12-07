@@ -1374,7 +1374,7 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
               rows={6}
               value={pastedText}
               onChange={(e) => handlePastedTextChange(e.target.value)}
-              placeholder={`Paste your copied Google Sheet rows here (Ctrl+V / Cmd+V)...\n\nExample:\nFull Name\tEmail\tPhone\tQualification\tProgram\nRohit Verma\trohit@example.com\t+91 98213 75702\tCA Inter\tPremium Live`}
+              placeholder={`Paste your copied Google Sheet rows here (Ctrl+V / Cmd+V)...\n\nExample:\nFull Name\tEmail\tPhone\tQualification\tProgram\nRohit Verma\trohit@example.com\t+91 84688 17267\tCA Inter\tPremium Live`}
               className={`w-full px-4 py-3 rounded-xl border text-xs font-mono leading-relaxed focus:outline-none transition-colors resize-y ${
                 theme === 'light'
                   ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#102a4e]'

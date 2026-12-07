@@ -34,7 +34,7 @@ Warm regards,
 {{adminName}}
 Admissions & Academic Administration
 BNC ELEVATE · BNC Global Consultech
-info@bncglobal.in | +91 98213 75702`,
+info@bncglobal.in | +91 84688 17267`,
     updatedAt: 'Default'
   },
   {
@@ -57,7 +57,7 @@ Let us know if you would like to attend an orientation session or speak with our
 Warm regards,
 {{adminName}}
 BNC ELEVATE · BNC Global Consultech
-info@bncglobal.in | +91 98213 75702`,
+info@bncglobal.in | +91 84688 17267`,
     updatedAt: 'Default'
   },
   {
@@ -71,12 +71,12 @@ Hope you are doing well. I am following up regarding your recent request for {{p
 
 Have you had a chance to review the CIA® 3-part syllabus and eligibility pathways? Based on your background ({{qualification}}), we can map out a realistic 6–9 month preparation schedule tailored around your work commitments.
 
-Simply reply to this email or reach us on WhatsApp / phone at +91 98213 75702 and we will arrange a quick call at your convenience.
+Simply reply to this email or reach us on WhatsApp / phone at +91 84688 17267 and we will arrange a quick call at your convenience.
 
 Warm regards,
 {{adminName}}
 BNC ELEVATE · BNC Global Consultech
-info@bncglobal.in | +91 98213 75702`,
+info@bncglobal.in | +91 84688 17267`,
     updatedAt: 'Default'
   },
   {
@@ -90,12 +90,12 @@ A quick update for your Certified Internal Auditor (CIA®) planning: candidates 
 
 If you are planning to appear for Part 1 or start your complete 3-part CIA® journey ({{program}}), our team can guide you through IIA membership registration, CCMS documentation, and batch onboarding smoothly.
 
-Reply here or call +91 98213 75702 so we can assist you with the next steps.
+Reply here or call +91 84688 17267 so we can assist you with the next steps.
 
 Warm regards,
 {{adminName}}
 BNC ELEVATE · BNC Global Consultech
-info@bncglobal.in | +91 98213 75702`,
+info@bncglobal.in | +91 84688 17267`,
     updatedAt: 'Default'
   }
 ];
@@ -308,7 +308,7 @@ export const LeadEmailModal: React.FC<LeadEmailModalProps> = ({
     setTplCategory('Initial Outreach');
     setTplSubject('[BNC ELEVATE] ');
     setTplBody(
-      `Dear {{name}},\n\n\n\nWarm regards,\n{{adminName}}\nBNC ELEVATE · BNC Global Consultech\ninfo@bncglobal.in | +91 98213 75702`
+      `Dear {{name}},\n\n\n\nWarm regards,\n{{adminName}}\nBNC ELEVATE · BNC Global Consultech\ninfo@bncglobal.in | +91 84688 17267`
     );
     setTplError(null);
   };
