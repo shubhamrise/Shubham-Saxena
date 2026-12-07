@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
   CampaignFormRow,
@@ -23,6 +23,8 @@ import {
   AlertCircle,
   Save,
   Edit3,
+  ClipboardPaste,
+  Table2,
 } from 'lucide-react';
 
 interface CampaignFormsEditorProps {
@@ -67,6 +69,392 @@ const formatCellValue = (val: unknown): string => {
   return String(val).trim();
 };
 
+const EMAIL_CELL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+
+const isLikelyPhoneCell = (val: string): boolean => {
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.includes('@')) return false;
+  // Exclude dates like 2026-12-07 or 07/12/2026 10:30
+  if (/^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}(\s+\d{1,2}:\d{2}(:\d{2})?(\s*[ap]m)?)?$/i.test(trimmed)) {
+    return false;
+  }
+  if (!/^[+\d()\s.-]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 15;
+};
+
+const isLikelyTimestampCell = (val: string): boolean => {
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  return (
+    /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}(\s+\d{1,2}:\d{2}(:\d{2})?(\s*[ap]m)?)?$/i.test(trimmed) ||
+    /^\d{1,2}\s+[a-z]{3,9}\s+\d{2,4}/i.test(trimmed)
+  );
+};
+
+const HEADER_KEYWORDS = [
+  'timestamp',
+  'submitted',
+  'date',
+  'name',
+  'full name',
+  'student',
+  'candidate',
+  'email',
+  'e mail',
+  'mail',
+  'phone',
+  'mobile',
+  'whatsapp',
+  'contact',
+  'qualification',
+  'education',
+  'degree',
+  'background',
+  'designation',
+  'profession',
+  'company',
+  'organization',
+  'program',
+  'package',
+  'course',
+  'cohort',
+  'interest',
+  'track',
+  'city',
+  'location',
+  'country',
+  'comments',
+  'questions',
+  'message',
+  'notes',
+  'remarks',
+  'query',
+  'status',
+  'source',
+  'experience',
+  'linkedin',
+];
+
+const detectDelimiter = (text: string): string => {
+  let inQuotes = false;
+  let tabCount = 0;
+  let commaCount = 0;
+  let semicolonCount = 0;
+  const sample = text.slice(0, 6000);
+  for (let i = 0; i < sample.length; i++) {
+    const ch = sample[i];
+    if (ch === '"') {
+      if (inQuotes && sample[i + 1] === '"') {
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (!inQuotes) {
+      if (ch === '\t') tabCount++;
+      else if (ch === ',') commaCount++;
+      else if (ch === ';') semicolonCount++;
+    }
+  }
+  if (tabCount > 0) return '\t';
+  if (commaCount > 0 && commaCount >= semicolonCount) return ',';
+  if (semicolonCount > 0) return ';';
+  return '\t';
+};
+
+const parseDelimitedGrid = (rawText: string): string[][] => {
+  const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+  if (!normalized) return [];
+
+  const delimiter = detectDelimiter(normalized);
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentCell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (normalized[i + 1] === '"') {
+          currentCell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        currentCell += ch;
+      }
+    } else {
+      if (ch === '"' && currentCell.length === 0) {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        currentRow.push(currentCell.trim());
+        currentCell = '';
+      } else if (ch === '\n') {
+        currentRow.push(currentCell.trim());
+        if (currentRow.some((c) => c !== '')) {
+          rows.push(currentRow);
+        }
+        currentRow = [];
+        currentCell = '';
+      } else {
+        currentCell += ch;
+      }
+    }
+  }
+
+  currentRow.push(currentCell.trim());
+  if (currentRow.some((c) => c !== '')) {
+    rows.push(currentRow);
+  }
+
+  return rows;
+};
+
+const detectFirstRowIsHeader = (grid: string[][]): boolean => {
+  if (grid.length === 0) return true;
+  const firstRow = grid[0];
+  const hasEmailOrPhoneInFirst = firstRow.some(
+    (cell) => EMAIL_CELL_REGEX.test(cell) || isLikelyPhoneCell(cell)
+  );
+  if (hasEmailOrPhoneInFirst) return false;
+
+  const keywordMatches = firstRow.filter((cell) => {
+    const norm = normalizeHeader(cell);
+    return norm.length > 0 && HEADER_KEYWORDS.some((kw) => norm === kw || norm.includes(kw));
+  }).length;
+  if (keywordMatches >= 1) return true;
+
+  if (grid.length >= 2) {
+    const secondRowHasContact = grid[1].some(
+      (cell) => EMAIL_CELL_REGEX.test(cell) || isLikelyPhoneCell(cell)
+    );
+    if (secondRowHasContact) return true;
+  }
+
+  return false;
+};
+
+const nameFromEmail = (email: string): string => {
+  const local = email.split('@')[0] || '';
+  const cleaned = local
+    .replace(/[._-]+/g, ' ')
+    .replace(/\d+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  return cleaned
+    .split(' ')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : ''))
+    .join(' ');
+};
+
+interface ParsedPasteResult {
+  headers: string[];
+  rows: CampaignFormRow[];
+  detectedMapping: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    qualification?: string;
+    program?: string;
+  };
+}
+
+const buildRowsFromGrid = (
+  grid: string[][],
+  firstRowIsHeader: boolean,
+  campaignName: string,
+  batchId: string
+): ParsedPasteResult => {
+  if (grid.length === 0) {
+    return { headers: [], rows: [], detectedMapping: {} };
+  }
+
+  const maxCols = Math.max(...grid.map((r) => r.length));
+  const rawHeaders = firstRowIsHeader
+    ? Array.from({ length: maxCols }, (_, i) => (grid[0][i] || '').trim() || `Column ${i + 1}`)
+    : Array.from({ length: maxCols }, (_, i) => `Column ${i + 1}`);
+
+  const seenHeaders = new Map<string, number>();
+  const headers = rawHeaders.map((h) => {
+    const count = seenHeaders.get(h) || 0;
+    seenHeaders.set(h, count + 1);
+    return count === 0 ? h : `${h} (${count + 1})`;
+  });
+
+  const dataRows = firstRowIsHeader ? grid.slice(1) : grid;
+  if (dataRows.length === 0) {
+    return { headers, rows: [], detectedMapping: {} };
+  }
+
+  let timestampCol = findMatchingHeader(headers, ['timestamp', 'submitted', 'date', 'created']);
+  let nameCol = findMatchingHeader(headers, [
+    'full name',
+    'student name',
+    'candidate name',
+    'your name',
+    'lead name',
+    'name',
+  ]);
+  let emailCol = findMatchingHeader(headers, ['email address', 'e mail', 'email', 'mail']);
+  let phoneCol = findMatchingHeader(headers, [
+    'whatsapp',
+    'phone number',
+    'mobile number',
+    'contact number',
+    'phone',
+    'mobile',
+    'contact',
+  ]);
+  const qualCol = findMatchingHeader(headers, [
+    'qualification',
+    'education',
+    'degree',
+    'background',
+    'designation',
+    'profession',
+    'role',
+    'company',
+  ]);
+  const programCol = findMatchingHeader(headers, [
+    'program',
+    'package',
+    'course',
+    'cohort',
+    'interest',
+    'track',
+  ]);
+  const notesCol = findMatchingHeader(headers, [
+    'comments',
+    'questions',
+    'message',
+    'notes',
+    'remarks',
+    'query',
+  ]);
+
+  // Content-based column inference when headers are missing or non-standard
+  const sampleRows = dataRows.slice(0, 30);
+  const colValues = (colIdx: number) =>
+    sampleRows.map((r) => (r[colIdx] || '').trim()).filter(Boolean);
+
+  if (!emailCol) {
+    for (let c = 0; c < headers.length; c++) {
+      const vals = colValues(c);
+      if (vals.length > 0 && vals.filter((v) => EMAIL_CELL_REGEX.test(v)).length / vals.length >= 0.4) {
+        emailCol = headers[c];
+        break;
+      }
+    }
+  }
+
+  if (!phoneCol) {
+    for (let c = 0; c < headers.length; c++) {
+      if (headers[c] === emailCol) continue;
+      const vals = colValues(c);
+      if (vals.length > 0 && vals.filter((v) => isLikelyPhoneCell(v)).length / vals.length >= 0.4) {
+        phoneCol = headers[c];
+        break;
+      }
+    }
+  }
+
+  if (!timestampCol) {
+    for (let c = 0; c < headers.length; c++) {
+      if (headers[c] === emailCol || headers[c] === phoneCol) continue;
+      const vals = colValues(c);
+      if (vals.length > 0 && vals.filter((v) => isLikelyTimestampCell(v)).length / vals.length >= 0.5) {
+        timestampCol = headers[c];
+        break;
+      }
+    }
+  }
+
+  if (!nameCol) {
+    for (let c = 0; c < headers.length; c++) {
+      const h = headers[c];
+      if (h === emailCol || h === phoneCol || h === timestampCol) continue;
+      const vals = colValues(c);
+      if (
+        vals.length > 0 &&
+        vals.some((v) => /[a-zA-Z]{2,}/.test(v) && !/^https?:\/\//i.test(v))
+      ) {
+        nameCol = h;
+        break;
+      }
+    }
+  }
+
+  const todayLabel = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  const parsedRows: CampaignFormRow[] = dataRows
+    .map((cells, idx) => {
+      const rawFields: Record<string, string> = {};
+      headers.forEach((h, cIdx) => {
+        const val = (cells[cIdx] || '').trim();
+        if (val !== '') rawFields[h] = val;
+      });
+
+      if (Object.keys(rawFields).length === 0) return null;
+
+      let email = (emailCol ? rawFields[emailCol] || '' : '').toLowerCase();
+      if (!email) {
+        const foundEmail = Object.values(rawFields).find((v) => EMAIL_CELL_REGEX.test(v));
+        if (foundEmail) email = foundEmail.toLowerCase();
+      }
+
+      let phone = phoneCol ? rawFields[phoneCol] || '' : '';
+      if (!phone) {
+        const foundPhone = Object.values(rawFields).find((v) => isLikelyPhoneCell(v));
+        if (foundPhone) phone = foundPhone;
+      }
+
+      let name = nameCol ? rawFields[nameCol] || '' : '';
+      if (!name && email) {
+        name = nameFromEmail(email);
+      }
+      if (!name) {
+        name = 'Campaign Respondent';
+      }
+
+      const submittedAt = (timestampCol ? rawFields[timestampCol] || '' : '') || todayLabel;
+
+      return {
+        id: `crow-${batchId}-${idx}`,
+        batchId,
+        campaignName,
+        submittedAt,
+        name,
+        email,
+        phone,
+        qualification: qualCol ? rawFields[qualCol] || undefined : undefined,
+        program: programCol ? rawFields[programCol] || undefined : undefined,
+        notes: notesCol ? rawFields[notesCol] || undefined : undefined,
+        rawFields,
+        importedToLeads: false,
+      } as CampaignFormRow;
+    })
+    .filter((r): r is CampaignFormRow => r !== null);
+
+  return {
+    headers,
+    rows: parsedRows,
+    detectedMapping: {
+      name: nameCol,
+      email: emailCol,
+      phone: phoneCol,
+      qualification: qualCol,
+      program: programCol,
+    },
+  };
+};
+
 export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
   batches,
   onUpdateBatches,
@@ -76,10 +464,18 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
   theme = 'light',
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pasteTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [intakeMode, setIntakeMode] = useState<'upload' | 'paste'>('upload');
   const [campaignTagInput, setCampaignTagInput] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // Google Sheets Copy & Paste state
+  const [pastedText, setPastedText] = useState('');
+  const [pasteFirstRowIsHeader, setPasteFirstRowIsHeader] = useState(true);
+  const [autoSyncPastedToLeads, setAutoSyncPastedToLeads] = useState(true);
+  const [pasteError, setPasteError] = useState<string | null>(null);
 
   const [selectedBatchId, setSelectedBatchId] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -144,6 +540,128 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
       hour: '2-digit',
       minute: '2-digit',
     });
+
+  const pastedGrid = useMemo(() => parseDelimitedGrid(pastedText), [pastedText]);
+
+  const defaultPasteCampaignName = useMemo(() => {
+    const trimmed = campaignTagInput.trim();
+    if (trimmed) return trimmed;
+    const today = new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    return `Google Sheet Paste · ${today}`;
+  }, [campaignTagInput]);
+
+  const pastePreview = useMemo(
+    () =>
+      buildRowsFromGrid(
+        pastedGrid,
+        pasteFirstRowIsHeader,
+        defaultPasteCampaignName,
+        'preview'
+      ),
+    [pastedGrid, pasteFirstRowIsHeader, defaultPasteCampaignName]
+  );
+
+  const handlePastedTextChange = (nextVal: string) => {
+    setPasteError(null);
+    const wasEmpty = pastedText.trim().length === 0;
+    setPastedText(nextVal);
+    if (wasEmpty && nextVal.trim().length > 0) {
+      const nextGrid = parseDelimitedGrid(nextVal);
+      if (nextGrid.length > 0) {
+        setPasteFirstRowIsHeader(detectFirstRowIsHeader(nextGrid));
+      }
+    }
+  };
+
+  const handleReadFromClipboard = async () => {
+    setPasteError(null);
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const clipText = await navigator.clipboard.readText();
+        if (!clipText || !clipText.trim()) {
+          setPasteError('Your clipboard is empty. Copy rows in Google Sheets (Ctrl+C) first, then click Paste.');
+          return;
+        }
+        const nextGrid = parseDelimitedGrid(clipText);
+        setPastedText(clipText);
+        if (nextGrid.length > 0) {
+          setPasteFirstRowIsHeader(detectFirstRowIsHeader(nextGrid));
+        }
+        onShowToast(`Pasted ${nextGrid.length} row(s) from clipboard — review and click Import.`);
+        return;
+      }
+    } catch {
+      // Browser blocked programmatic clipboard read; guide user to Ctrl+V directly into the box
+    }
+    pasteTextareaRef.current?.focus();
+    setPasteError('Press Ctrl+V (or Cmd+V on Mac) inside the text box below to paste your copied Google Sheet.');
+  };
+
+  const handleImportPastedSheet = () => {
+    setPasteError(null);
+    if (!pastedText.trim()) {
+      setPasteError('Paste copied cells from Google Sheets first.');
+      return;
+    }
+
+    const batchId = `batch-paste-${Date.now()}`;
+    const campaignName = defaultPasteCampaignName;
+    const parsed = buildRowsFromGrid(
+      pastedGrid,
+      pasteFirstRowIsHeader,
+      campaignName,
+      batchId
+    );
+
+    if (parsed.rows.length === 0) {
+      setPasteError(
+        'No data rows detected. If you pasted only one row without column titles, uncheck "First row contains column headers".'
+      );
+      return;
+    }
+
+    const now = formatNowTimestamp();
+    let finalRows = parsed.rows;
+    let addedLeadsCount = 0;
+
+    if (autoSyncPastedToLeads) {
+      const pendingRows = parsed.rows.filter((r) => !isRowAlreadyInLeads(r));
+      if (pendingRows.length > 0) {
+        addedLeadsCount = onImportLeads(pendingRows.map(convertRowToLead));
+      }
+      finalRows = parsed.rows.map((r) => ({ ...r, importedToLeads: true }));
+    }
+
+    const newBatch: CampaignSpreadsheetBatch = {
+      id: batchId,
+      campaignName,
+      fileName: 'Google Sheets (Copy & Paste)',
+      sheetName: 'Pasted Data',
+      uploadedAt: now,
+      savedAt: now,
+      headers: parsed.headers,
+      rows: finalRows,
+    };
+
+    onUpdateBatches([newBatch, ...batches]);
+    setSelectedBatchId(batchId);
+    setPastedText('');
+    setCampaignTagInput('');
+
+    if (autoSyncPastedToLeads) {
+      onShowToast(
+        addedLeadsCount > 0
+          ? `Saved "${campaignName}" (${finalRows.length} rows) and added ${addedLeadsCount} new lead(s) to Leads Desk!`
+          : `Saved "${campaignName}" (${finalRows.length} rows). All contacts were already in Leads Desk.`
+      );
+    } else {
+      onShowToast(`Saved pasted Google Sheet "${campaignName}" (${finalRows.length} rows).`);
+    }
+  };
 
   const handleSpreadsheetFiles = async (files: File[]) => {
     if (files.length === 0) return;
@@ -537,7 +1055,7 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
             Email Campaigns &amp; Google Forms Sheets
           </h2>
           <p className={`text-xs sm:text-sm mt-1 max-w-2xl ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
-            Upload one or multiple Excel/CSV Google Form exports, save them as named campaign sheets, and sync respondents into Leads.
+            Paste directly from Google Sheets or upload Excel/CSV exports, save them as named campaign sheets, and note all leads straight into your Leads Desk.
           </p>
         </div>
 
@@ -632,14 +1150,20 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
         </div>
       </div>
 
-      {/* Inline Excel Upload Band (Supports Multiple Files & Multi-Tab Workbooks) */}
+      {/* Dual-Mode Intake Band: Upload Excel/CSV OR Copy & Paste Directly from Google Sheets */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
-          setIsDragging(true);
+          if (intakeMode === 'upload') setIsDragging(true);
         }}
         onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
+        onDrop={(e) => {
+          if (intakeMode === 'upload') {
+            handleDrop(e);
+          } else {
+            e.preventDefault();
+          }
+        }}
         className={`px-6 lg:px-8 py-5 border-b transition-colors ${
           isDragging
             ? 'bg-amber-50/50 border-[#b58b42]'
@@ -648,64 +1172,371 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
             : 'border-slate-800/90 bg-[#07111e]'
         }`}
       >
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4 justify-between">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div
-              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                theme === 'light'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-emerald-500/15 text-emerald-300 border border-emerald-700/40'
-              }`}
-            >
-              <Upload className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className={`text-sm font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                Upload One or Multiple Google Forms Excel / CSV Sheets
-              </h3>
-              <p className={`text-xs mt-0.5 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
-                Select or drag &amp; drop multiple <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> files at once—all non-empty worksheet tabs are imported and ready to save.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:w-auto w-full">
-            <input
-              type="text"
-              value={campaignTagInput}
-              onChange={(e) => setCampaignTagInput(e.target.value)}
-              placeholder="Campaign Name (optional, e.g. Nov Email Blast)"
-              className={`px-3 py-2 rounded-lg border text-xs w-full sm:w-64 focus:outline-none ${
-                theme === 'light'
-                  ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-slate-400'
-                  : 'bg-slate-900 border-slate-800 text-white placeholder-slate-500 focus:border-sky-600'
-              }`}
-            />
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              multiple
-              onChange={handleFileInputChange}
-              className="hidden"
-            />
+        {/* Mode Switcher Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div
+            className={`inline-flex items-center p-1 rounded-lg border ${
+              theme === 'light'
+                ? 'bg-slate-100 border-slate-200'
+                : 'bg-slate-900 border-slate-800'
+            }`}
+          >
             <button
               type="button"
-              disabled={isParsing}
-              onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2 rounded-lg bg-[#102a4e] hover:bg-[#163a6b] disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              onClick={() => {
+                setIntakeMode('paste');
+                setUploadError(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                intakeMode === 'paste'
+                  ? 'bg-[#102a4e] text-white shadow-xs'
+                  : theme === 'light'
+                  ? 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#f1bd5b]" />
-              <span>{isParsing ? 'Reading Sheets...' : 'Upload Excel / CSV Sheets'}</span>
+              <ClipboardPaste className={`w-3.5 h-3.5 ${intakeMode === 'paste' ? 'text-[#f1bd5b]' : ''}`} />
+              <span>Paste from Google Sheets</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIntakeMode('upload');
+                setPasteError(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                intakeMode === 'upload'
+                  ? 'bg-[#102a4e] text-white shadow-xs'
+                  : theme === 'light'
+                  ? 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Upload className={`w-3.5 h-3.5 ${intakeMode === 'upload' ? 'text-[#f1bd5b]' : ''}`} />
+              <span>Upload Excel / CSV</span>
             </button>
           </div>
+
+          <span className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+            {intakeMode === 'paste'
+              ? 'Copy rows in Google Sheets (Ctrl+A → Ctrl+C) and paste below — no file export needed.'
+              : 'Supports .xlsx, .xls, and .csv files with multi-tab detection.'}
+          </span>
         </div>
 
-        {uploadError && (
-          <div className="mt-3 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{uploadError}</span>
+        {intakeMode === 'upload' ? (
+          <>
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4 justify-between">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                    theme === 'light'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-emerald-500/15 text-emerald-300 border border-emerald-700/40'
+                  }`}
+                >
+                  <Upload className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className={`text-sm font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                    Upload One or Multiple Google Forms Excel / CSV Sheets
+                  </h3>
+                  <p className={`text-xs mt-0.5 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                    Select or drag &amp; drop multiple <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> files at once—all non-empty worksheet tabs are imported and ready to save.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:w-auto w-full">
+                <input
+                  type="text"
+                  value={campaignTagInput}
+                  onChange={(e) => setCampaignTagInput(e.target.value)}
+                  placeholder="Campaign Name (optional, e.g. Dec Email Blast)"
+                  className={`px-3 py-2 rounded-lg border text-xs w-full sm:w-64 focus:outline-none ${
+                    theme === 'light'
+                      ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-slate-400'
+                      : 'bg-slate-900 border-slate-800 text-white placeholder-slate-500 focus:border-sky-600'
+                  }`}
+                />
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  multiple
+                  onChange={handleFileInputChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={isParsing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-4 py-2 rounded-lg bg-[#102a4e] hover:bg-[#163a6b] disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-[#f1bd5b]" />
+                  <span>{isParsing ? 'Reading Sheets...' : 'Upload Excel / CSV Sheets'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntakeMode('paste');
+                    setTimeout(() => pasteTextareaRef.current?.focus(), 50);
+                  }}
+                  className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    theme === 'light'
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : 'bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 border-emerald-700/60'
+                  }`}
+                >
+                  <ClipboardPaste className="w-4 h-4" />
+                  <span>Paste Google Sheet</span>
+                </button>
+              </div>
+            </div>
+
+            {uploadError && (
+              <div className="mt-3 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{uploadError}</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 justify-between">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                    theme === 'light'
+                      ? 'bg-amber-50 text-[#9c7328] border border-amber-200'
+                      : 'bg-[#b58b42]/15 text-[#f1bd5b] border border-[#b58b42]/40'
+                  }`}
+                >
+                  <Table2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className={`text-sm font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                    Copy &amp; Paste Directly from Google Sheets
+                  </h3>
+                  <p className={`text-xs mt-0.5 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                    Highlight any rows in Google Sheets, press <kbd className="font-mono font-semibold">Ctrl+C</kbd>, and paste below. Name, Email, Phone, Qualification, and Program columns are mapped automatically.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <input
+                  type="text"
+                  value={campaignTagInput}
+                  onChange={(e) => setCampaignTagInput(e.target.value)}
+                  placeholder="Campaign Name (optional)"
+                  className={`px-3 py-2 rounded-lg border text-xs w-full sm:w-56 focus:outline-none ${
+                    theme === 'light'
+                      ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-slate-400'
+                      : 'bg-slate-900 border-slate-800 text-white placeholder-slate-500 focus:border-sky-600'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={handleReadFromClipboard}
+                  className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    theme === 'light'
+                      ? 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                      : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-800'
+                  }`}
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-[#b58b42]" />
+                  <span>Paste from Clipboard</span>
+                </button>
+                {pastedText && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPastedText('');
+                      setPasteError(null);
+                    }}
+                    className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      theme === 'light'
+                        ? 'bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200'
+                        : 'bg-slate-900 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border-slate-800'
+                    }`}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <textarea
+              ref={pasteTextareaRef}
+              rows={6}
+              value={pastedText}
+              onChange={(e) => handlePastedTextChange(e.target.value)}
+              placeholder={`Paste your copied Google Sheet rows here (Ctrl+V / Cmd+V)...\n\nExample:\nFull Name\tEmail\tPhone\tQualification\tProgram\nRohit Verma\trohit@example.com\t+91 98213 75702\tCA Inter\tPremium Live`}
+              className={`w-full px-4 py-3 rounded-xl border text-xs font-mono leading-relaxed focus:outline-none transition-colors resize-y ${
+                theme === 'light'
+                  ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#102a4e]'
+                  : 'bg-slate-950 border-slate-800 text-slate-100 placeholder-slate-500 focus:border-sky-500'
+              }`}
+            />
+
+            {pasteError && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{pasteError}</span>
+              </div>
+            )}
+
+            {/* Live Parsed Preview & One-Click Import Controls */}
+            {pastedText.trim().length > 0 && (
+              <div
+                className={`rounded-xl border overflow-hidden ${
+                  theme === 'light'
+                    ? 'border-slate-200 bg-slate-50/70'
+                    : 'border-slate-800 bg-slate-900/50'
+                }`}
+              >
+                <div
+                  className={`px-4 py-3 border-b flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+                    theme === 'light' ? 'border-slate-200 bg-white' : 'border-slate-800 bg-[#081526]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    <span className={`font-bold tabular-nums ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                      {pastePreview.rows.length} lead{pastePreview.rows.length === 1 ? '' : 's'} detected
+                    </span>
+                    <span className={theme === 'light' ? 'text-slate-300' : 'text-slate-700'}>·</span>
+                    <span className={theme === 'light' ? 'text-slate-600' : 'text-slate-400'}>
+                      {pastePreview.headers.length} column{pastePreview.headers.length === 1 ? '' : 's'}
+                    </span>
+                    {(pastePreview.detectedMapping.name ||
+                      pastePreview.detectedMapping.email ||
+                      pastePreview.detectedMapping.phone) && (
+                      <>
+                        <span className={theme === 'light' ? 'text-slate-300' : 'text-slate-700'}>·</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                          Auto-mapped:{' '}
+                          {[
+                            pastePreview.detectedMapping.name && 'Name',
+                            pastePreview.detectedMapping.email && 'Email',
+                            pastePreview.detectedMapping.phone && 'Phone',
+                            pastePreview.detectedMapping.qualification && 'Qualification',
+                            pastePreview.detectedMapping.program && 'Program',
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4">
+                    <label className={`inline-flex items-center gap-2 text-xs cursor-pointer select-none ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
+                      <input
+                        type="checkbox"
+                        checked={pasteFirstRowIsHeader}
+                        onChange={(e) => setPasteFirstRowIsHeader(e.target.checked)}
+                        className="rounded border-slate-300 accent-[#102a4e] cursor-pointer"
+                      />
+                      <span>First row contains headers</span>
+                    </label>
+
+                    <label className={`inline-flex items-center gap-2 text-xs cursor-pointer select-none font-semibold ${theme === 'light' ? 'text-emerald-800' : 'text-emerald-300'}`}>
+                      <input
+                        type="checkbox"
+                        checked={autoSyncPastedToLeads}
+                        onChange={(e) => setAutoSyncPastedToLeads(e.target.checked)}
+                        className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
+                      />
+                      <span>Add all directly to Leads Desk</span>
+                    </label>
+                  </div>
+                </div>
+
+                {pastePreview.rows.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr
+                          className={`border-b text-[11px] font-semibold uppercase tracking-wider ${
+                            theme === 'light'
+                              ? 'border-slate-200 bg-slate-50 text-slate-500'
+                              : 'border-slate-800 bg-slate-900/80 text-slate-400'
+                          }`}
+                        >
+                          <th className="py-2 px-4">Name</th>
+                          <th className="py-2 px-3">Email</th>
+                          <th className="py-2 px-3">Phone</th>
+                          <th className="py-2 px-3">Qualification / Program</th>
+                          <th className="py-2 px-4 text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-200/70' : 'divide-slate-800/70'}`}>
+                        {pastePreview.rows.slice(0, 5).map((r) => {
+                          const exists = isRowAlreadyInLeads(r);
+                          return (
+                            <tr key={r.id}>
+                              <td className={`py-2 px-4 font-semibold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                {r.name}
+                              </td>
+                              <td className={`py-2 px-3 font-mono ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
+                                {r.email || '—'}
+                              </td>
+                              <td className={`py-2 px-3 tabular-nums ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
+                                {r.phone || '—'}
+                              </td>
+                              <td className={`py-2 px-3 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
+                                {[r.qualification, r.program].filter(Boolean).join(' · ') || '—'}
+                              </td>
+                              <td className="py-2 px-4 text-right whitespace-nowrap">
+                                {exists ? (
+                                  <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-400">
+                                    Already in Leads
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                    New Lead
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    {pastePreview.rows.length > 5 && (
+                      <div className={`px-4 py-2 text-[11px] border-t ${theme === 'light' ? 'border-slate-200 text-slate-500 bg-white/70' : 'border-slate-800 text-slate-400 bg-slate-950/40'}`}>
+                        Showing first 5 of {pastePreview.rows.length} detected rows.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div
+                  className={`px-4 py-3 border-t flex flex-wrap items-center justify-between gap-3 ${
+                    theme === 'light' ? 'border-slate-200 bg-white' : 'border-slate-800 bg-[#081526]'
+                  }`}
+                >
+                  <span className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                    Will save as <strong className={theme === 'light' ? 'text-slate-800' : 'text-slate-200'}>{defaultPasteCampaignName}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={pastePreview.rows.length === 0}
+                    onClick={handleImportPastedSheet}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>
+                      {autoSyncPastedToLeads
+                        ? `Save Sheet & Note ${pastePreview.rows.length} Lead${pastePreview.rows.length === 1 ? '' : 's'}`
+                        : `Save Sheet (${pastePreview.rows.length} Row${pastePreview.rows.length === 1 ? '' : 's'})`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1023,7 +1854,7 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
                     className={`py-14 text-center ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}
                   >
                     {batches.length === 0
-                      ? 'No Google Forms Excel sheets uploaded yet. Upload your first campaign .xlsx or .csv file above.'
+                      ? 'No campaign sheets added yet. Click "Paste from Google Sheets" or upload an Excel/CSV file above.'
                       : 'No campaign responses match the current search or filter.'}
                   </td>
                 </tr>
