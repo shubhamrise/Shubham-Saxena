@@ -70,10 +70,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenCheckout, onOpenInquiry, o
                   info@bncglobal.in
                 </a>
               </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-[#b58b42]" />
+              <div className="flex items-center gap-2 flex-wrap">
+                <Phone className="w-3.5 h-3.5 text-[#b58b42] shrink-0" />
                 <a href="tel:+919821375702" className="hover:text-[#b58b42] transition-colors">
                   +91 98213 75702
+                </a>
+                <span className="text-slate-600">/</span>
+                <a href="tel:+918468817267" className="hover:text-[#b58b42] transition-colors">
+                  +91 84688 17267
                 </a>
               </div>
             </div>

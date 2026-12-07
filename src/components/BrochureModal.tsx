@@ -170,11 +170,17 @@ export const BrochureModal: React.FC<BrochureModalProps> = ({
                     info@bncglobal.in
                   </a>
                 </div>
-                <div className="flex items-center justify-between text-slate-400">
+                <div className="flex items-center justify-between gap-2 text-slate-400">
                   <span>Phone / WhatsApp:</span>
-                  <a href="tel:+919821375702" className="text-[#f1bd5b] hover:underline font-bold">
-                    +91 98213 75702
-                  </a>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    <a href="tel:+919821375702" className="text-[#f1bd5b] hover:underline font-bold">
+                      +91 98213 75702
+                    </a>
+                    <span className="text-slate-600">/</span>
+                    <a href="tel:+918468817267" className="text-[#f1bd5b] hover:underline font-bold">
+                      +91 84688 17267
+                    </a>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between text-slate-400 pt-1 border-t border-slate-800">
                   <span>Target Cohort:</span>

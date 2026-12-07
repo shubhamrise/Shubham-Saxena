@@ -323,14 +323,24 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <Mail className="w-4 h-4 text-[#f1bd5b]" />
                       <span>Send Direct Email to info@bncglobal.in</span>
                     </a>
-                    <a
-                      href="https://wa.me/919821375702?text=Hi%20BNC%20ELEVATE%2C%20I%20have%20submitted%20an%20enquiry%20for%20CIA%20coaching."
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all"
-                    >
-                      <span>Direct WhatsApp +91 98213 75702</span>
-                    </a>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <a
+                        href="https://wa.me/919821375702?text=Hi%20BNC%20ELEVATE%2C%20I%20have%20submitted%20an%20enquiry%20for%20CIA%20coaching."
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all whitespace-nowrap"
+                      >
+                        <span>WhatsApp +91 98213 75702</span>
+                      </a>
+                      <a
+                        href="https://wa.me/918468817267?text=Hi%20BNC%20ELEVATE%2C%20I%20have%20submitted%20an%20enquiry%20for%20CIA%20coaching."
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-all whitespace-nowrap"
+                      >
+                        <span>WhatsApp +91 84688 17267</span>
+                      </a>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setEnquirySubmitted(false)}

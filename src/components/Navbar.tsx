@@ -110,10 +110,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="font-semibold tracking-wide">info@bncglobal.in</span>
             </a>
             <span className="text-slate-600">|</span>
-            <a href="tel:+919821375702" className="flex items-center gap-1.5 hover:text-[#f3bc53] transition-colors">
-              <Phone className="w-3.5 h-3.5 text-[#f3bc53]" />
-              <span className="font-semibold tracking-wide">+91 98213 75702</span>
-            </a>
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <Phone className="w-3.5 h-3.5 text-[#f3bc53] shrink-0" />
+              <a href="tel:+919821375702" className="hover:text-[#f3bc53] transition-colors font-semibold tracking-wide">
+                +91 98213 75702
+              </a>
+              <span className="text-slate-500">/</span>
+              <a href="tel:+918468817267" className="hover:text-[#f3bc53] transition-colors font-semibold tracking-wide">
+                +91 84688 17267
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -253,10 +259,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <Mail className="w-3.5 h-3.5 text-[#b58b42]" />
                   <span className="font-semibold">info@bncglobal.in</span>
                 </a>
-                <a href="tel:+919821375702" className="flex items-center gap-2 py-1 text-slate-700 hover:text-[#b58b42]">
-                  <Phone className="w-3.5 h-3.5 text-[#b58b42]" />
-                  <span className="font-semibold">+91 98213 75702</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-slate-700">
+                  <Phone className="w-3.5 h-3.5 text-[#b58b42] shrink-0" />
+                  <a href="tel:+919821375702" className="font-semibold hover:text-[#b58b42]">
+                    +91 98213 75702
+                  </a>
+                  <span className="text-slate-400">/</span>
+                  <a href="tel:+918468817267" className="font-semibold hover:text-[#b58b42]">
+                    +91 84688 17267
+                  </a>
+                </div>
               </div>
             </div>
           </div>
