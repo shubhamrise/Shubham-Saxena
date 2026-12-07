@@ -24,6 +24,7 @@ import {
   Sparkles,
   Check
 } from 'lucide-react';
+import { buildLeadWhatsAppUrl } from '../../utils/whatsappMessage';
 
 interface CrmCallLogEditorProps {
   callLogs: CrmCallLog[];
@@ -638,7 +639,7 @@ export const CrmCallLogEditor: React.FC<CrmCallLogEditorProps> = ({
                           <span>{log.phone}</span>
                         </a>
                         <a
-                          href={`https://wa.me/${log.phone.replace(/[^0-9]/g, '')}`}
+                          href={buildLeadWhatsAppUrl(log.phone, log.studentName)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={`p-1 rounded border text-[10px] font-semibold ${

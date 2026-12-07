@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Phone, Mail, Download, Calendar, User, BookOpen, Trash2, Shield, RefreshCw } from 'lucide-react';
+import { buildLeadWhatsAppUrl } from '../utils/whatsappMessage';
 
 interface AdmissionsDeskModalProps {
   isOpen: boolean;
@@ -296,9 +297,7 @@ export const AdmissionsDeskModal: React.FC<AdmissionsDeskModalProps> = ({ isOpen
                       {lead.phone && (
                         <>
                           <a
-                            href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                              `Hi ${lead.name}, thank you for reaching out to BNC ELEVATE regarding the CIA Executive Accelerator.`
-                            )}`}
+                            href={buildLeadWhatsAppUrl(lead.phone, lead.name)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"

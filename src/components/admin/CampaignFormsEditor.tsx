@@ -26,6 +26,7 @@ import {
   ClipboardPaste,
   Table2,
 } from 'lucide-react';
+import { buildLeadWhatsAppUrl } from '../../utils/whatsappMessage';
 
 interface CampaignFormsEditorProps {
   batches: CampaignSpreadsheetBatch[];
@@ -1989,9 +1990,7 @@ export const CampaignFormsEditor: React.FC<CampaignFormsEditorProps> = ({
 
                               {row.phone && (
                                 <a
-                                  href={`https://wa.me/${row.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                                    `Hello ${row.name}, thank you for filling out the BNC ELEVATE Google Form (${row.campaignName}). How can our admissions desk assist you with CIA coaching?`
-                                  )}`}
+                                  href={buildLeadWhatsAppUrl(row.phone, row.name)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={`inline-flex p-1.5 rounded-lg border transition-colors ${

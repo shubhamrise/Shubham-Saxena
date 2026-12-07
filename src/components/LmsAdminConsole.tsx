@@ -56,6 +56,7 @@ import { CrmCallLogEditor } from './admin/CrmCallLogEditor';
 import { CurriculumEditor } from './admin/CurriculumEditor';
 import { CampaignFormsEditor } from './admin/CampaignFormsEditor';
 import { LeadEmailModal, DEFAULT_LEAD_EMAIL_TEMPLATES } from './admin/LeadEmailModal';
+import { buildLeadWhatsAppUrl } from '../utils/whatsappMessage';
 
 const INITIAL_CRM_CALL_LOGS: CrmCallLog[] = [];
 
@@ -1809,9 +1810,7 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
                           ) : (
                             <>
                               <a
-                                href={`https://wa.me/${(enquiry.phone || '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                                  `Hello ${enquiry.name}, thank you for your enquiry with BNC ELEVATE CIA coaching! CA Gurvinder Pal Singh's admissions desk is reaching out regarding your syllabus and cohort options.`
-                                )}`}
+                                href={buildLeadWhatsAppUrl(enquiry.phone, enquiry.name)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className={`inline-flex p-1.5 rounded-lg border transition-colors ${
@@ -2267,9 +2266,7 @@ export const LmsAdminConsole: React.FC<LmsAdminConsoleProps> = ({
                           ) : (
                             <>
                               <a
-                                href={`https://wa.me/${(lead.phone || '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                                  `Hello ${lead.name}, thank you for your enquiry with BNC ELEVATE CIA coaching! CA Gurvinder Pal Singh's admissions desk is reaching out regarding your syllabus and cohort options.`
-                                )}`}
+                                href={buildLeadWhatsAppUrl(lead.phone, lead.name)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className={`inline-flex p-1.5 rounded-lg border transition-colors ${
