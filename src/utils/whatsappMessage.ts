@@ -5,7 +5,7 @@
 
 export const buildLeadWhatsAppMessage = (name?: string): string => {
   const cleanName = (name || '').trim() || 'Candidate';
-  return `Hello ${cleanName}, thank you for filling out the BNC ELEVATE.\nHow can our admissions desk assist you with CIA Training?`;
+  return `Hello ${cleanName}, thank you for filling out the BNC ELEVATE Enquiry Form.\nHow can our admissions desk assist you with CIA Training?`;
 };
 
 export const buildLeadWhatsAppUrl = (phone?: string, name?: string): string => {
