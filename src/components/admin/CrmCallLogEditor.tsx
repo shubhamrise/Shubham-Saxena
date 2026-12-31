@@ -52,7 +52,6 @@ const getCurrentLocalDateTimeInput = (): string => {
 export const CrmCallLogEditor: React.FC<CrmCallLogEditorProps> = ({
   callLogs,
   onUpdateCallLogs,
-  learners,
   leads,
   adminName,
   onShowToast,
@@ -141,16 +140,7 @@ export const CrmCallLogEditor: React.FC<CrmCallLogEditorProps> = ({
 
   const handleQuickPickContact = (contactId: string) => {
     if (!contactId) return;
-    if (contactId.startsWith('learner:')) {
-      const id = contactId.replace('learner:', '');
-      const l = learners.find((item) => item.id === id);
-      if (l) {
-        setFormStudentName(l.name);
-        setFormPhone(l.phone || '+91 ');
-        setFormEmail(l.email || '');
-        setFormInterestLevel('Support / Existing Student');
-      }
-    } else if (contactId.startsWith('lead:')) {
+    if (contactId.startsWith('lead:')) {
       const id = contactId.replace('lead:', '');
       const lead = leads.find((item) => item.id === id);
       if (lead) {
@@ -922,8 +912,8 @@ export const CrmCallLogEditor: React.FC<CrmCallLogEditorProps> = ({
             </div>
 
             <form onSubmit={handleSaveCallLog} className="p-6 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
-              {/* Quick Pick existing Student / Lead */}
-              {!editingLog && (learners.length > 0 || leads.length > 0) && (
+              {/* Quick Pick from Leads only */}
+              {!editingLog && leads.length > 0 && (
                 <div
                   className={`p-3.5 rounded-2xl border space-y-2 ${
                     theme === 'light'
@@ -937,7 +927,7 @@ export const CrmCallLogEditor: React.FC<CrmCallLogEditorProps> = ({
                     }`}
                   >
                     <Sparkles className="w-3.5 h-3.5 text-[#b58b42]" />
-                    <span>Quick Fill from Existing Enrolled Learners or Enquiry Leads (Optional)</span>
+                    <span>Quick Fill from Leads (Optional)</span>
                   </label>
                   <select
                     defaultValue=""
@@ -948,25 +938,14 @@ export const CrmCallLogEditor: React.FC<CrmCallLogEditorProps> = ({
                         : 'bg-slate-900 border-slate-700 text-white'
                     }`}
                   >
-                    <option value="">— Select a student/lead to auto-fill Name & Phone —</option>
-                    {learners.length > 0 && (
-                      <optgroup label="Enrolled Learners">
-                        {learners.map((l) => (
-                          <option key={l.id} value={`learner:${l.id}`}>
-                            {l.name} ({l.phone || 'No phone'}) — {l.packageName}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {leads.length > 0 && (
-                      <optgroup label="Enquiry Leads">
-                        {leads.map((lead) => (
-                          <option key={lead.id} value={`lead:${lead.id}`}>
-                            {lead.name} ({lead.phone}) — {lead.program || 'Inquiry'}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
+                    <option value="">— Select a lead to auto-fill Name &amp; Phone —</option>
+                    <optgroup label="Leads">
+                      {leads.map((lead) => (
+                        <option key={lead.id} value={`lead:${lead.id}`}>
+                          {lead.name} ({lead.phone}) — {lead.program || 'Inquiry'}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
               )}
